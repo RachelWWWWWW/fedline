@@ -1880,6 +1880,20 @@ class DocxTests(unittest.TestCase):
         self.assertTrue(redlined)
         self.assertTrue(all(style(p) == "Normal" for p in redlined))
 
+    def test_every_section_has_the_page_number_footer(self):
+        sections = list(self.document.iter(f"{W}sectPr"))
+        self.assertGreater(len(sections), 1)
+        for section in sections:
+            self.assertEqual(section[0].tag, f"{W}footerReference")
+        with zipfile.ZipFile(self.path) as package:
+            footer = ET.fromstring(package.read("word/footer1.xml"))
+            rels = package.read("word/_rels/document.xml.rels").decode()
+            types = package.read("[Content_Types].xml").decode()
+        fields = [f.get(f"{W}instr").strip() for f in footer.iter(f"{W}fldSimple")]
+        self.assertEqual(fields, ["PAGE", "NUMPAGES"])
+        self.assertIn('Id="rIdFooter"', rels)
+        self.assertIn("/word/footer1.xml", types)
+
     def test_redline_formatting(self):
         added = deleted = 0
         for run in self.document.iter(f"{W}r"):

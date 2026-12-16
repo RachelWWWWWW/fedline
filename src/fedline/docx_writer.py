@@ -376,10 +376,13 @@ def _display_order(node: Node) -> list[tuple[Node, bool]]:
     return out
 
 
-_PAGE_SETUP = '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>' \
-              '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" ' \
-              'w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>'
-_SECTION_BREAK = f'<w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/>{_PAGE_SETUP[len("<w:sectPr>"):]}</w:pPr></w:p>'
+_FOOTER_REF = '<w:footerReference w:type="default" r:id="rIdFooter"/>'
+_PAGE_LAYOUT = '<w:pgSz w:w="12240" w:h="15840"/>' \
+               '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" ' \
+               'w:header="720" w:footer="720" w:gutter="0"/>'
+# Word requires the footer reference first, then the section type, then the page layout.
+_PAGE_SETUP = f'<w:sectPr>{_FOOTER_REF}{_PAGE_LAYOUT}</w:sectPr>'
+_SECTION_BREAK = f'<w:p><w:pPr><w:sectPr>{_FOOTER_REF}<w:type w:val="nextPage"/>{_PAGE_LAYOUT}</w:sectPr></w:pPr></w:p>'
 
 _STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles {W_NS}>
@@ -397,6 +400,13 @@ _STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>
 </w:styles>"""
 
+# Every page's footer: "Page N of M", centered, in fedline's own font.
+_FOOTER = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr {W_NS}>'
+           f'<w:p><w:pPr><w:pStyle w:val="{INTRO}"/><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr>'
+           '<w:r><w:t xml:space="preserve">Page </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>'
+           '<w:r><w:t xml:space="preserve"> of </w:t></w:r><w:fldSimple w:instr=" NUMPAGES "><w:r><w:t>1</w:t></w:r></w:fldSimple>'
+           '</w:p></w:ftr>')
+
 _SETTINGS = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings {W_NS}><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr></w:settings>"""
 
@@ -407,6 +417,7 @@ _CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
 <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 <Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>
 </Types>"""
 
@@ -429,6 +440,7 @@ def write_docx(path: str, bill: Bill, outcome: Outcome, source_url: str, version
         f'<Relationship Id="rIdStyles" Type="{_REL}/styles" Target="styles.xml"/>',
         f'<Relationship Id="rIdSettings" Type="{_REL}/settings" Target="settings.xml"/>',
         f'<Relationship Id="rIdFootnotes" Type="{_REL}/footnotes" Target="footnotes.xml"/>',
+        f'<Relationship Id="rIdFooter" Type="{_REL}/footer" Target="footer1.xml"/>',
     ]
     for i, url in enumerate(writer.links):
         rels.append(f'<Relationship Id="rIdLink{i}" Type="{_REL}/hyperlink" Target="{escape(url)}" TargetMode="External"/>')
@@ -442,4 +454,5 @@ def write_docx(path: str, bill: Bill, outcome: Outcome, source_url: str, version
         package.writestr("word/styles.xml", _STYLES)
         package.writestr("word/settings.xml", _SETTINGS)
         package.writestr("word/footnotes.xml", footnotes)
+        package.writestr("word/footer1.xml", _FOOTER)
         package.writestr("word/_rels/document.xml.rels", doc_rels)

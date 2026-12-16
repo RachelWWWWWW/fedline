@@ -330,7 +330,7 @@ class Engine:
         if not steps:
             return self._apply_one(inst)
         if len(steps) > 1:
-            return self._not_redlined(inst, "more than one \"in each of\" in an instruction isn't supported")
+            return self._not_redlined(inst, "more than one \"in each of\" in an instruction is not supported")
         i = steps[0]
         marks = len(self.outcome.flags), len(self.outcome.unredlined), len(self.global_phrases)
         self.undo = {}
@@ -361,7 +361,7 @@ class Engine:
         if target.name.startswith("title "):
             doc = self._direct(target)
             if doc is None:
-                return self._not_redlined(inst, f"{target.name} § {target.usc_section} wasn't found in the Code")
+                return self._not_redlined(inst, f"{target.name} § {target.usc_section} was not found in the Code")
             return self._apply_in_doc(inst, doc, doc.root, target.path + inst.path)
         return self._apply_act(inst)
 
@@ -369,20 +369,20 @@ class Engine:
         path = list(inst.target.path) + inst.path
         doc, depth = self._note(inst.target, path)
         if doc is None:
-            return self._not_redlined(inst, f"{inst.target.name} wasn't found in the Code notes")
+            return self._not_redlined(inst, f"{inst.target.name} was not found in the Code notes")
         root = doc.root
         path = path[depth:]
         section = root.live_child(inst.target.section or "", "section")
         if section is not None:
             root = section
         elif inst.target.section and any(c.kind == "section" for c in root.children):
-            return self._not_redlined(inst, f"section {inst.target.section} wasn't found in the Code note")
+            return self._not_redlined(inst, f"section {inst.target.section} was not found in the Code note")
         return self._apply_in_doc(inst, doc, root, path)
 
     def _apply_act(self, inst: Instruction) -> bool:
         act = self._act(inst.target)
         if act is None:
-            return self._not_redlined(inst, f"{inst.target.name} couldn't be mapped to Code sections")
+            return self._not_redlined(inst, f"{inst.target.name} could not be mapped to Code sections")
         path = list(inst.target.path) + inst.path
         section = inst.target.section
         if path and path[0][0] == "section":
@@ -393,7 +393,7 @@ class Engine:
         if inst.action == "insert_after_node" and inst.args["kind"] == "section" and section is None:
             after = inst.args["values"][-1]
             if after not in act.sections:
-                return self._not_redlined(inst, f"Act § {after} wasn't found in the Code")
+                return self._not_redlined(inst, f"Act § {after} was not found in the Code")
             return self._insert_section(inst, act, act.sections[after], _unit(inst.target.name))
         if inst.action in ("delete_nodes", "replace_nodes") and inst.args["kind"] == "section" and section is None:
             return self._strike_sections(inst, act)
@@ -403,10 +403,10 @@ class Engine:
         if section is None:
             if inst.action == "replace" and inst.args["every"]:
                 return self._global_in_act(inst, act)
-            return self._not_redlined(inst, "the instruction doesn't name a section of the Act")
+            return self._not_redlined(inst, "the instruction does not name a section of the Act")
         doc = act.sections.get(section)
         if doc is None:
-            return self._not_redlined(inst, f"Act § {section} wasn't found in the Code")
+            return self._not_redlined(inst, f"Act § {section} was not found in the Code")
         return self._apply_in_doc(inst, doc, doc.root, path)
 
     def _apply_in_doc(self, inst, doc, root, path) -> bool:
@@ -434,7 +434,7 @@ class Engine:
                 continue
             if child is None:
                 raise _NotApplied(
-                    f"Not applied: {kind} ({value}) wasn't found under {_describe(node, doc)}.", doc, node)
+                    f"Not applied: {kind} ({value}) was not found under {_describe(node, doc)}.", doc, node)
             node = child
         return node
 
@@ -479,7 +479,7 @@ class Engine:
         if action == "insert_at_start":
             # "By inserting “The term” after the paragraph designation": the start of the provision's text.
             if node.kind != inst.args["unit"] or not node.body.current():
-                raise _NotApplied(f"Not applied: {_describe(node, doc)} isn't a {inst.args['unit']} with text after "
+                raise _NotApplied(f"Not applied: {_describe(node, doc)} is not a {inst.args['unit']} with text after "
                                   "its designation.", doc, node)
             node.body.insert(0, f"{inst.args['new']} ", (inst.cite,))
             return True
@@ -491,9 +491,9 @@ class Engine:
                 # The provision the instruction is in, as in "in subsection (u)— by adjusting the margins".
                 if args["kind"] and node.kind != args["kind"]:
                     raise _NotApplied(f"Not applied: the bill moves the margins of a {args['kind']}, but "
-                                      f"{_describe(node, doc)} isn't one.", doc, node)
+                                      f"{_describe(node, doc)} is not one.", doc, node)
                 if node is doc.root:
-                    raise _NotApplied("Not applied: the instruction doesn't say which provision's margins move.",
+                    raise _NotApplied("Not applied: the instruction does not say which provision's margins move.",
                                       doc, node)
                 self._flag(inst.cite, f"Indentation only: the instruction moves the margins of "
                                       f"{_describe(node, doc)}, without changing its words. The redline sets "
@@ -550,7 +550,7 @@ class Engine:
             child = node.live_child(value, kind)
             if child is None:
                 raise _NotApplied(
-                    f"Not applied: {kind} ({value}) wasn't found under {_describe(node, doc)}.", doc, node)
+                    f"Not applied: {kind} ({value}) was not found under {_describe(node, doc)}.", doc, node)
             found.append(child)
         return found
 
@@ -579,7 +579,7 @@ class Engine:
             else:
                 edge = (live[0] if where == "preceding" else live[-1]) if live else None
                 if child is None or child is not edge:
-                    raise _NotApplied(f"Not applied: the matter {where} {kind} ({value}) wasn't found in "
+                    raise _NotApplied(f"Not applied: the matter {where} {kind} ({value}) was not found in "
                                       f"{_describe(node, doc)}.", doc, node)
                 text = node.body if where == "preceding" else node.tail
             if not text.current():
@@ -594,7 +594,7 @@ class Engine:
                   for m in re.finditer(r"\bProvided(?:,? (?:further|however|also))*,? [Tt]hat\b", text.current())
                   if start <= m.start() < end]
         if n > len(starts) or not starts:
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't have a {_ordinal(n)} proviso "
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not have a {_ordinal(n)} proviso "
                               f"(it has {len(starts)}).", doc, node)
         text, begin, end = starts[n - 1 if n > 0 else -1]
         following = [s for t, s, _ in starts if t is text and s > begin]
@@ -613,14 +613,14 @@ class Engine:
         hits = self._hits(phrase, windows) if phrase and n > 0 and body else []
         if hits and all(text is node.body for text, _ in hits):
             return (node.body, 0, len(body))
-        raise _NotApplied(f"Not applied: {_describe(node, doc)} has subdivisions, so it isn't clear which text "
+        raise _NotApplied(f"Not applied: {_describe(node, doc)} has subdivisions, so it is not clear which text "
                           "the sentence count starts from.", doc, node)
 
     def _sentence(self, window, n, doc, node) -> tuple[Text, int, int]:
         text, start, end = window
         spans = [(start + a, start + b) for a, b in self._counted(text.current()[start:end], n, doc, node)]
         if n > len(spans) or (n == -1 and len(spans) < 2):
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't have a {_ordinal(n)} sentence "
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not have a {_ordinal(n)} sentence "
                               f"(it has {len(spans)}).", doc, node)
         return (text, *spans[n - 1 if n > 0 else -1])
 
@@ -706,11 +706,11 @@ class Engine:
         old, new = inst.args["old"], inst.args["new"]
         hits = self._find(inst, old, self._scope(inst, doc, node), doc, node, inst.heading)
         if not hits:
-            raise _NotApplied(f"Not applied: “{old}” wasn't found in {_describe(node, doc)}. "
+            raise _NotApplied(f"Not applied: “{old}” was not found in {_describe(node, doc)}. "
                               "The Code's wording may differ from the Act's.", doc, node)
         if len(hits) > 1:
             raise _NotApplied(f"Not applied: “{old}” appears {len(hits)} times in {_describe(node, doc)}, "
-                              "and the instruction doesn't say which one.", doc, node)
+                              "and the instruction does not say which one.", doc, node)
         text, match = hits[0]
         if match.group(0) != old and match.group(0).lower() == old.lower():
             self._flag(inst.cite, f"The text “{match.group(0)}” differs in capitalization from the bill's "
@@ -722,7 +722,7 @@ class Engine:
     def _replace_every(self, inst, doc, node) -> bool:
         count = self._replace_in_blocks(inst, doc, node)
         if not count:
-            raise _NotApplied(f"Not applied: “{inst.args['old']}” wasn't found in {_describe(node, doc)}.", doc, node)
+            raise _NotApplied(f"Not applied: “{inst.args['old']}” was not found in {_describe(node, doc)}.", doc, node)
         return True
 
     def _replace_in_blocks(self, inst, doc, node) -> int:
@@ -745,7 +745,7 @@ class Engine:
                 continue
             total += self._replace_in_blocks(inst, doc, doc.root)
         if not total:
-            self._flag(inst.cite, f"“{inst.args['old']}” wasn't found in any section of the Act in the Code.")
+            self._flag(inst.cite, f"“{inst.args['old']}” was not found in any section of the Act in the Code.")
             return False
         return True
 
@@ -753,15 +753,15 @@ class Engine:
         """'By striking "or" at the end', 'the period at the end and inserting "; and"' and the like."""
         old, new, after = inst.args["old"], inst.args["new"], inst.args["after"]
         if inst.within:
-            raise _NotApplied("Not applied: an edit at the end of only part of a provision isn't supported.", doc, node)
+            raise _NotApplied("Not applied: an edit at the end of only part of a provision is not supported.", doc, node)
         blocks = [t for t in node.texts(headings=False) if t.current()]
         text = blocks[-1] if blocks else None
         current = text.current().rstrip() if text else ""
         if not current.endswith(old) or (old[:1].isalnum() and current[-len(old) - 1:-len(old)].isalnum()):
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't end with “{old}”.", doc, node)
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not end with “{old}”.", doc, node)
         start = len(current) - len(old)
         if after and not current[:start].rstrip().endswith(after):
-            raise _NotApplied(f"Not applied: “{old}” at the end of {_describe(node, doc)} doesn't follow "
+            raise _NotApplied(f"Not applied: “{old}” at the end of {_describe(node, doc)} does not follow "
                               f"“{after}”.", doc, node)
         _swap(text, start, len(current), new, inst.cite)
         return True
@@ -775,11 +775,11 @@ class Engine:
         live = [c for c in node.children if not c.deleted and c.kind != "continuation"]
         first_kind, first_value = args["first"]
         if not live or (live[0].kind, live[0].value) != (first_kind, first_value):
-            raise _NotApplied(f"Not applied: {first_kind} ({first_value}) isn't the first subdivision of "
+            raise _NotApplied(f"Not applied: {first_kind} ({first_value}) is not the first subdivision of "
                               f"{_describe(node, doc)}.", doc, node)
         last = node.live_child(args["last"][1], args["last"][0])
         if last is None:
-            raise _NotApplied(f"Not applied: {args['last'][0]} ({args['last'][1]}) wasn't found under "
+            raise _NotApplied(f"Not applied: {args['last'][0]} ({args['last'][1]}) was not found under "
                               f"{_describe(node, doc)}.", doc, node)
         if any(not c.deleted for c in last.children):
             raise _NotApplied(f"Not applied: the span ends in {_describe(last, doc)}, which has subdivisions of its "
@@ -787,13 +787,13 @@ class Engine:
         intro = node.body
         hits = self._find(inst, args["start"], [(intro, 0, len(intro.current()))], doc, node)
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: “{args['start']}” {problem} in the matter preceding {first_kind} "
                               f"({first_value}) of {_describe(node, doc)}.", doc, node)
         body = last.body.current()
         if args["end"] is None:
             if not body.rstrip().endswith(args["end_punct"]):
-                raise _NotApplied(f"Not applied: {_describe(last, doc)} doesn't end with “{args['end_punct']}”.",
+                raise _NotApplied(f"Not applied: {_describe(last, doc)} does not end with “{args['end_punct']}”.",
                                   doc, node)
             stop = len(body)
         else:
@@ -804,7 +804,7 @@ class Engine:
             else:
                 ends = self._find(inst, end, [(last.body, 0, len(body))], doc, node)
                 if len(ends) != 1:
-                    raise _NotApplied(f"Not applied: “{end}” wasn't found exactly once in {_describe(last, doc)}.",
+                    raise _NotApplied(f"Not applied: “{end}” was not found exactly once in {_describe(last, doc)}.",
                                       doc, node)
                 stop = ends[0][1].end()
         _swap(intro, hits[0][1].start(), len(intro.current()), args["new"], inst.cite)
@@ -828,10 +828,10 @@ class Engine:
         the end and inserting “; and” (B) …'."""
         old, lead, blocks = inst.args["old"], inst.args["lead"], inst.args["blocks"]
         if inst.within:
-            raise _NotApplied("Not applied: an edit at the end of only part of a provision isn't supported.", doc, node)
+            raise _NotApplied("Not applied: an edit at the end of only part of a provision is not supported.", doc, node)
         live = [c for c in node.children if not c.deleted and c.kind != "continuation"]
         if node.tail.current():
-            raise _NotApplied(f"Not applied: text follows the subdivisions of {_describe(node, doc)}, so it isn't "
+            raise _NotApplied(f"Not applied: text follows the subdivisions of {_describe(node, doc)}, so it is not "
                               "clear where the new subdivisions go.", doc, node)
         kind = blocks[0].kind
         parent, position = node, len(node.children)
@@ -844,13 +844,13 @@ class Engine:
         else:
             fits = node.kind not in LEVELS or (kind in LEVELS and LEVELS.index(kind) > LEVELS.index(node.kind))
         if not fits or any(b.kind != kind for b in blocks):
-            raise _NotApplied(f"Not applied: the new {blocks[0].kind} doesn't fit at the end of "
+            raise _NotApplied(f"Not applied: the new {blocks[0].kind} does not fit at the end of "
                               f"{_describe(node, doc)}.", doc, node)
         texts = [t for t in node.texts(headings=False) if t.current()]
         text = texts[-1] if texts else None
         current = text.current().rstrip() if text else ""
         if not current.endswith(old):
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't end with “{old}”.", doc, node)
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not end with “{old}”.", doc, node)
         _swap(text, len(current) - len(old), len(current), lead, inst.cite)
         parent.children[position:position] = blocks
         self._check_duplicates(inst, doc, parent)
@@ -860,12 +860,12 @@ class Engine:
         """'By adding at the end the following: “…”' with text rather than new subdivisions: a sentence
         added to the provision's text."""
         if inst.within or inst.heading:
-            raise _NotApplied("Not applied: adding text at the end of only part of a provision isn't supported.",
+            raise _NotApplied("Not applied: adding text at the end of only part of a provision is not supported.",
                               doc, node)
         live = [c for c in node.children if not c.deleted]
         text = node.tail if live else node.body
         if live and not text.current():
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} ends with subdivisions, so it isn't clear where "
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} ends with subdivisions, so it is not clear where "
                               "the new text goes.", doc, node)
         current = text.current()
         end = len(current.rstrip())
@@ -878,7 +878,7 @@ class Engine:
         windows = self._scope(inst, doc, node)
         hits = self._find(inst, start, windows, doc, node)
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: “{start}” {problem} in {_describe(node, doc)}.", doc, node)
         text, match = hits[0]
         limit = next(e for t, s, e in windows if t is text and s <= match.start() and match.end() <= e)
@@ -886,7 +886,7 @@ class Engine:
         if end is not None:
             ends = [m for _, m in self._find(inst, end, [(text, match.end(), limit)], doc, node)]
             if not ends:
-                raise _NotApplied(f"Not applied: “{end}” wasn't found after “{start}” in the same block of text "
+                raise _NotApplied(f"Not applied: “{end}” was not found after “{start}” in the same block of text "
                                   f"in {_describe(node, doc)}.", doc, node)
             stop = ends[0].end()
         else:
@@ -935,7 +935,7 @@ class Engine:
                 self._check_duplicates(inst, doc, parent)
             return True
         if target is None:
-            raise _NotApplied(f"Not applied: the new {block.kind} ({block.value}) doesn't match {_describe(node, doc)} "
+            raise _NotApplied(f"Not applied: the new {block.kind} ({block.value}) does not match {_describe(node, doc)} "
                               "or any of its subdivisions.", doc, node)
         self._overlay(inst, doc, target, old, block)
         return True
@@ -951,11 +951,11 @@ class Engine:
         elif not block.body.current() and len(block.children) == 1 and unlabeled and not unlabeled[0].children:
             words = unlabeled[0].body  # bills set a section's text out as a subsection with no designation
         else:
-            raise _NotApplied(f"Not applied: the new section has subdivisions, so it doesn't just restate the opening "
+            raise _NotApplied(f"Not applied: the new section has subdivisions, so it does not just restate the opening "
                               f"of {_describe(node, doc)}.", doc, node)
         hits = self._find(inst, old, self._scope(inst, doc, node), doc, node)
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: “{old}” {problem} in {_describe(node, doc)}.", doc, node)
         text, match = hits[0]
         if block.heading.current() and block.heading.current() != node.heading.current():
@@ -967,7 +967,7 @@ class Engine:
     def _overlay(self, inst, doc, node, old, block) -> None:
         label = node.label.current().strip()
         if not label or not old.startswith(label):
-            raise _NotApplied(f"Not applied: “{old}” doesn't start with the designation of {_describe(node, doc)}.",
+            raise _NotApplied(f"Not applied: “{old}” does not start with the designation of {_describe(node, doc)}.",
                               doc, node)
         rest = old[len(label):].lstrip()
         if block.heading.current() and block.heading.current() != node.heading.current():
@@ -978,12 +978,12 @@ class Engine:
             first = block.children[0]
             if live and (live[0].kind, live[0].value) == (first.kind, first.value):
                 if len(block.children) != 1:
-                    raise _NotApplied(f"Not applied: the new subdivisions don't line up with those of "
+                    raise _NotApplied(f"Not applied: the new subdivisions do not line up with those of "
                                       f"{_describe(node, doc)}.", doc, node)
                 return self._overlay(inst, doc, live[0], rest, first)
             return self._split_into(inst, doc, node, rest, block.children, at_start=True)
         if not node.body.current().startswith(rest):
-            raise _NotApplied(f"Not applied: the text of {_describe(node, doc)} doesn't start with “{rest}”.",
+            raise _NotApplied(f"Not applied: the text of {_describe(node, doc)} does not start with “{rest}”.",
                               doc, node)
         if block.body.current() != rest:
             _swap(node.body, 0, len(rest), block.body.current(), inst.cite)
@@ -995,7 +995,7 @@ class Engine:
         block = inst.args["blocks"][0]
         if node.kind != inst.args["unit"] or block.kind != node.kind or (
                 node is not doc.root and block.value != node.value):
-            raise _NotApplied(f"Not applied: the new {block.kind} ({block.value}) doesn't replace "
+            raise _NotApplied(f"Not applied: the new {block.kind} ({block.value}) does not replace "
                               f"{_describe(node, doc)}.", doc, node)
         end, n = inst.args["end"], inst.args["n"]
         body = node.body.current()
@@ -1003,16 +1003,16 @@ class Engine:
         if n:
             spans = _sentences(body)
             if n > len(spans):
-                raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't have a {_ordinal(n)} sentence.",
+                raise _NotApplied(f"Not applied: {_describe(node, doc)} does not have a {_ordinal(n)} sentence.",
                                   doc, node)
             start, stop = spans[n - 1]
         ends = [m for m in _word_matches(end, body) if start <= m.start() and m.end() <= stop]
         if not ends:
-            raise _NotApplied(f"Not applied: “{end}” wasn't found in the opening text of {_describe(node, doc)}.",
+            raise _NotApplied(f"Not applied: “{end}” was not found in the opening text of {_describe(node, doc)}.",
                               doc, node)
         if block.children and any(c.label.before() for c in node.children if not c.deleted):
             raise _NotApplied(f"Not applied: {_describe(node, doc)} already has subdivisions, and the instruction "
-                              "doesn't say whether they move under the new ones.", doc, node)
+                              "does not say whether they move under the new ones.", doc, node)
         # A heading the bill supplies replaces the existing one. Without one, a heading in a title that isn't
         # positive law stays: it's an editors' catchline, not text of the Act that the bill strikes. Elsewhere
         # the heading is enacted text inside the struck span, so it goes.
@@ -1023,7 +1023,7 @@ class Engine:
             node.heading.segments += block.heading.segments
         elif not block.heading.current() and node.heading.current() and not catchline:
             node.heading.delete_all(inst.cite)
-            self._flag(inst.cite, f"The heading of {_describe(node, doc)} is struck: it's enacted text within the "
+            self._flag(inst.cite, f"The heading of {_describe(node, doc)} is struck: it is enacted text within the "
                                   "struck span, and the new text has no heading. Check this one.", False, doc, node)
         node.body.strike(0, ends[0].end(), inst.cite)
         rest = node.body.cut(0)
@@ -1049,11 +1049,11 @@ class Engine:
             return self._split_trailing(inst, doc, node, old, blocks, lead)
         if any(c.label.before() for c in node.children if not c.deleted):
             raise _NotApplied(f"Not applied: {_describe(node, doc)} already has subdivisions, and the instruction "
-                              "doesn't say whether they move under the new ones.", doc, node)
+                              "does not say whether they move under the new ones.", doc, node)
         siblings = all(b.kind == node.kind for b in blocks)
         parent = next((p for p in _walk_nodes(doc.root) if node in p.children), None) if siblings else None
         if any(b.kind == node.kind for b in blocks) and (parent is None or node.children):
-            raise _NotApplied(f"Not applied: the new {blocks[0].kind} can't go inside {_describe(node, doc)}.",
+            raise _NotApplied(f"Not applied: the new {blocks[0].kind} cannot go inside {_describe(node, doc)}.",
                               doc, node)
         text = node.body
         if span is None:
@@ -1095,7 +1095,7 @@ class Engine:
         if at_start:
             hits = [(t, m) for t, m in hits if m.start() == 0]
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: “{old}” {problem} in the text of {_describe(node, doc)}.", doc, node)
         match = hits[0][1]
         through = inst.args.get("through")
@@ -1104,7 +1104,7 @@ class Engine:
         limit = next(e for t, s, e in windows if s <= match.start() and match.end() <= e)
         ends = self._find(inst, through, [(text, match.end(), limit)], doc, node)
         if not ends:
-            raise _NotApplied(f"Not applied: “{through}” wasn't found after “{old}” in the text of "
+            raise _NotApplied(f"Not applied: “{through}” was not found after “{old}” in the text of "
                               f"{_describe(node, doc)}.", doc, node)
         return match.start(), ends[0][1].end()
 
@@ -1120,7 +1120,7 @@ class Engine:
                               f"can become a new {node.kind} after it.", doc, node)
         hits = self._find(inst, old, windows, doc, node)
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: “{old}” {problem} in the matter following the subdivisions of "
                               f"{_describe(node, doc)}.", doc, node)
         match = hits[0][1]
@@ -1154,7 +1154,7 @@ class Engine:
         n = inst.args["n"]
         text, start, end = self._sentence(self._sentence_base(self._scope(inst, doc, node), n, doc, node), n, doc, node)
         if text is not node.body:
-            raise _NotApplied(f"Not applied: the {_ordinal(n)} sentence isn't in the introductory text of "
+            raise _NotApplied(f"Not applied: the {_ordinal(n)} sentence is not in the introductory text of "
                               f"{_describe(node, doc)}, so the new subdivisions have no place there.", doc, node)
         self._split_into(inst, doc, node, text.current()[start:end], inst.args["blocks"], at_start=False,
                          lead=inst.args.get("lead", ""), span=(start, end))
@@ -1167,20 +1167,20 @@ class Engine:
         lands; lands acquired by the United States"."""
         unit = inst.args["unit"]
         if node.kind != unit:
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} isn't a {unit}.", doc, node)
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} is not a {unit}.", doc, node)
         if node.heading.current().strip():
             raise _NotApplied(f"Not applied: {_describe(node, doc)} already has a heading.", doc, node)
         quoted = r"“[^“”]+”"
         match = re.match(rf"(?:The terms? )?({quoted}(?:(?:,? and|,? or|,) {quoted})*)", node.body.current())
         if match is None:
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't open with the term it defines, so "
-                              "there's no term for its heading.", doc, node)
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not open with the term it defines, so "
+                              "there is no term for its heading.", doc, node)
         terms = re.findall(r"“([^“”]+)”", match.group(1))
         heading = "; ".join(terms)
         heading = heading[:1].upper() + heading[1:]
         node.heading.insert(0, heading, (inst.cite,))
         self.outcome.term_headings.append((node, heading))
-        self.reworded.append((f"The heading “{heading}” isn't quoted in the bill: it's the term {_describe(node, doc)} "
+        self.reworded.append((f"The heading “{heading}” is not quoted in the bill: it is the term {_describe(node, doc)} "
                               "defines, as the instruction directs, taken from its text. Check it.", False, doc, node))
         return True
 
@@ -1188,7 +1188,7 @@ class Engine:
         anchor, new = inst.args["anchor"], inst.args["new"]
         hits = self._find(inst, anchor, self._scope(inst, doc, node), doc, node)
         if len(hits) != 1:
-            problem = "wasn't found" if not hits else f"appears {len(hits)} times"
+            problem = "was not found" if not hits else f"appears {len(hits)} times"
             raise _NotApplied(f"Not applied: the anchor “{anchor}” {problem} in {_describe(node, doc)}.", doc, node)
         text, match = hits[0]
         if inst.action == "insert_before":
@@ -1200,10 +1200,10 @@ class Engine:
     def _insert_before_period(self, inst, doc, node) -> bool:
         new = inst.args["new"]
         if inst.within:
-            raise _NotApplied("Not applied: an edit at the end of only part of a provision isn't supported.", doc, node)
+            raise _NotApplied("Not applied: an edit at the end of only part of a provision is not supported.", doc, node)
         blocks = [t for t in node.texts(headings=False) if t.current()]
         if not blocks or not blocks[-1].current().endswith("."):
-            raise _NotApplied(f"Not applied: {_describe(node, doc)} doesn't end with a period.", doc, node)
+            raise _NotApplied(f"Not applied: {_describe(node, doc)} does not end with a period.", doc, node)
         text = blocks[-1]
         if new in text.current():
             raise _NotApplied(f"Not applied: {_describe(node, doc)} already contains “{new}”, possibly as an "
@@ -1215,7 +1215,7 @@ class Engine:
     def _redesignate(self, inst, doc, node) -> bool:
         kind, old, new = inst.args["kind"], inst.args["old"], inst.args["new"]
         if len(old) != len(new):
-            raise _NotApplied("Not applied: the old and new designations don't line up.", doc, node)
+            raise _NotApplied("Not applied: the old and new designations do not line up.", doc, node)
         if not any(node.live_child(value, kind) for value in old) and not inst.args.get("reorder"):
             found = self._run_in(inst, doc, node, old)
             if found:
@@ -1239,7 +1239,7 @@ class Engine:
                 child.kind = new_kind
         self._check_duplicates(inst, doc, node)
         if inst.args.get("reorder") and self._move_into_order(node, new_kind, inst.cite) is None:
-            raise _NotApplied(f"Not applied: the {new_kind}s of {_describe(node, doc)} can't be put in order by "
+            raise _NotApplied(f"Not applied: the {new_kind}s of {_describe(node, doc)} cannot be put in order by "
                               "their designations.", doc, node)
         return True
 
@@ -1268,14 +1268,14 @@ class Engine:
         labels = [f"({v})" for v in old]
         names = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + f" and {labels[-1]}"
         self._flag(inst.cite, f"The Code runs {kind}s {names} into the text of {_describe(node, doc)} rather than "
-                              "setting them out as provisions. They're redesignated there, in the text.",
+                              "setting them out as provisions. They are redesignated there, in the text.",
                    False, doc, node)
         return True
 
     def _reorder(self, inst, doc, node) -> bool:
         """'By moving the paragraphs so as to appear in numerical order'."""
         if self._move_into_order(node, inst.args["kind"], inst.cite) is None:
-            raise _NotApplied(f"Not applied: the {inst.args['kind']}s of {_describe(node, doc)} can't be put in "
+            raise _NotApplied(f"Not applied: the {inst.args['kind']}s of {_describe(node, doc)} cannot be put in "
                               "order by their designations.", doc, node)
         return True
 
@@ -1284,7 +1284,7 @@ class Engine:
         shown where it goes and, struck, where it was, as when subdivisions are put in numerical order."""
         if self.undo is not None:
             raise _NotApplied("Not applied: moving subdivisions in an instruction that names several places "
-                              "isn't supported.", doc, node)
+                              "is not supported.", doc, node)
         kind, args = inst.args["kind"], inst.args
         moving = self._children(inst, doc, node, [args["value"]], kind)[0]
         anchor = self._children(inst, doc, node, [args["anchor"]], kind)[0]
@@ -1309,7 +1309,7 @@ class Engine:
         explain the new order. Returns whether any moved, or None if the designations can't be ordered."""
         if self.undo is not None:
             raise _NotApplied("Not applied: moving subdivisions in an instruction that names several places "
-                              "isn't supported.", None, node)
+                              "is not supported.", None, node)
         slots = [i for i, c in enumerate(node.children) if not c.deleted and c.kind == kind]
         nodes = [node.children[i] for i in slots]
         keys = _order_keys([n.value for n in nodes])
@@ -1356,7 +1356,7 @@ class Engine:
         for number in inst.args["values"]:
             doc = act.sections.get(number)
             if doc is None:
-                return self._not_redlined(inst, f"Act § {number} wasn't found in the Code")
+                return self._not_redlined(inst, f"Act § {number} was not found in the Code")
             docs.append(doc)
         for doc in docs:
             doc.root.delete(inst.cite)
@@ -1374,7 +1374,7 @@ class Engine:
         if inst.action != "add_at_end" or inst.path or not all(b.kind == "section" for b in inst.args["blocks"]):
             return self._not_redlined(inst, "only adding sections at the end of a Code chapter is supported")
         if not sections:
-            return self._not_redlined(inst, f"{target.name} wasn't found in the Code")
+            return self._not_redlined(inst, f"{target.name} was not found in the Code")
         last = self._direct(Target(title=target.title, usc_section=sections[-1]))
         for index, block in enumerate(inst.args["blocks"]):
             asked = block.value
@@ -1404,7 +1404,7 @@ class Engine:
                                             "supported")
         found = title.chapter_toc(target.chapter) if title else None
         if found is None:
-            return self._not_redlined(inst, f"{target.name} wasn't found in the Code")
+            return self._not_redlined(inst, f"{target.name} was not found in the Code")
         doc = self.docs.setdefault(found.key, found)
         existing = {c.value for c in doc.root.children if not c.deleted}
         chapter = set(title.chapter_sections(target.chapter))
@@ -1421,10 +1421,10 @@ class Engine:
                                           "the entry.", False, doc, entry)
             elif number in chapter:
                 self._flag(inst.cite, f"The table of sections gets an entry for § {number}, which the chapter "
-                                      "already has but the table didn't list.", False, doc, entry)
+                                      "already has but the table did not list.", False, doc, entry)
             else:
                 self._flag(inst.cite, f"The new entry is for § {number}, but the chapter has no § {number} and the "
-                                      "bill doesn't add one under that number. A new section may have been added "
+                                      "bill does not add one under that number. A new section may have been added "
                                       "under the next free number; check the entry.", False, doc, entry)
         doc.root.children.extend(entries)
         return True

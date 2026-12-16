@@ -47,7 +47,7 @@ def parse_bill_url(url: str) -> BillRef:
         r"^https?://(?:www\.)?congress\.gov/bill/(\d+)(?:st|nd|rd|th)-congress/([a-z-]+)/(\d+)"
         r"(?:/text(?:/([a-z0-9]+))?)?/?(?:[?#].*)?$", url.strip())
     if not match or match.group(2) not in _BILL_TYPES:
-        raise SourceError("That doesn't look like a bill URL. Expected something like "
+        raise SourceError("That does not look like a bill URL. Expected something like "
                           "https://www.congress.gov/bill/119th-congress/house-bill/10453/text")
     return BillRef(int(match.group(1)), _BILL_TYPES[match.group(2)], int(match.group(3)), match.group(4))
 
@@ -70,14 +70,14 @@ def _get(url: str, headers: dict | None = None, attempts: int = 4) -> bytes:
                 raise
             time.sleep(delay)
         delay *= 2
-    raise SourceError(f"Couldn't fetch {url}")
+    raise SourceError(f"Could not fetch {url}")
 
 
 def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
     """Return a bill's XML and version code. Uses the version in the URL, or else the latest."""
     key = os.environ.get("CONGRESS_API_KEY")
     if not key:
-        raise SourceError("CONGRESS_API_KEY isn't set. Get a free key at https://api.congress.gov/sign-up/")
+        raise SourceError("CONGRESS_API_KEY is not set. Get a free key at https://api.congress.gov/sign-up/")
     url = f"{API}/bill/{ref.congress}/{ref.bill_type}/{ref.number}/text?format=json&limit=250"
     try:
         data = json.loads(_get(url, {"X-Api-Key": key}))
@@ -87,7 +87,7 @@ def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
                               f"in the {ref.congress}th Congress.") from err
         raise SourceError(f"The Congress.gov API returned an error ({err.code}).") from err
     except urllib.error.URLError as err:
-        raise SourceError(f"Couldn't reach the Congress.gov API: {err.reason}") from err
+        raise SourceError(f"Could not reach the Congress.gov API: {err.reason}") from err
     versions = []
     for version in data.get("textVersions", []):
         for fmt in version.get("formats", []):
@@ -96,15 +96,8 @@ def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
                 if code:
                     versions.append((version.get("date") or "", code.group(1), fmt["url"]))
     if not versions:
-        raise SourceError("Congress.gov doesn't have XML text for this bill yet.")
-    if ref.version:
-        matching = [v for v in versions if v[1] == ref.version]
-        if not matching:
-            codes = ", ".join(sorted(v[1] for v in versions))
-            raise SourceError(f"This bill has no version '{ref.version}' in XML. Available: {codes}")
-        chosen = matching[0]
-    else:
-        chosen = max(versions, key=lambda v: v[0])
+        raise SourceError("Congress.gov does not have XML text for this bill yet.")
+    chosen = choose_version(versions, ref.version)
     try:
         return _get(chosen[2]), chosen[1]
     except urllib.error.URLError:
@@ -112,7 +105,23 @@ def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
         try:
             return _get(f"https://www.govinfo.gov/content/pkg/{name}/xml/{name}.xml"), chosen[1]
         except urllib.error.URLError as err:
-            raise SourceError(f"Couldn't download the bill text: {err}") from err
+            raise SourceError(f"Could not download the bill text: {err}") from err
+
+
+def choose_version(versions: list[tuple[str, str, str]], wanted: str | None) -> tuple[str, str, str]:
+    """Pick (date, code, url) for the version asked for, or else the latest.
+
+    The enrolled bill is the final text, so it's the latest whenever it exists, even though
+    Congress.gov lists it without a date.
+    """
+    if wanted:
+        matching = [v for v in versions if v[1] == wanted]
+        if not matching:
+            codes = ", ".join(sorted(v[1] for v in versions))
+            raise SourceError(f"This bill has no version '{wanted}' in XML. Available: {codes}")
+        return matching[0]
+    enrolled = [v for v in versions if v[1] == "enr"]
+    return enrolled[0] if enrolled else max(versions, key=lambda v: v[0])
 
 
 def fetch_code_title(number: int) -> bytes:
@@ -121,10 +130,10 @@ def fetch_code_title(number: int) -> bytes:
         page = _get(USC_DOWNLOADS).decode("utf-8", "replace")
         match = re.search(rf'href="([^"]*xml_usc{number:02d}@[^"]*\.zip)"', page)
         if not match:
-            raise SourceError(f"Couldn't find Title {number} on {USC_DOWNLOADS}")
+            raise SourceError(f"Could not find Title {number} on {USC_DOWNLOADS}")
         archive = _get(USC_BASE + match.group(1).lstrip("/"))
     except urllib.error.URLError as err:
-        raise SourceError(f"Couldn't download Title {number} of the Code: {err}") from err
+        raise SourceError(f"Could not download Title {number} of the Code: {err}") from err
     with zipfile.ZipFile(io.BytesIO(archive)) as package:
         names = [n for n in package.namelist() if n.lower().endswith(".xml")]
         if len(names) != 1:

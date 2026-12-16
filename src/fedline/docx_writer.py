@@ -21,8 +21,8 @@ GREEN, RED, PURPLE = "00803C", "C00000", "7030A0"
 MOVED_FROM = "moved_from"
 _INDENT = {"section": 0, "subsection": 0, "paragraph": 1, "subparagraph": 2,
            "clause": 3, "subclause": 4, "item": 5, "subitem": 6, "subsubitem": 7}
-SCOPE_NOTE = ("This redline shows only the text that the bill directly changes. It doesn't detect other laws "
-              "whose cross-references are affected, so a clean redline isn't the bill's full effect.")
+SCOPE_NOTE = ("This redline shows only the text that the bill directly changes. It does not detect other laws "
+              "whose cross-references are affected, so a clean redline is not the bill's full effect.")
 
 
 def _run(text: str, props: str = "") -> str:
@@ -34,11 +34,14 @@ def _run(text: str, props: str = "") -> str:
 
 
 APPENDIX_BOOKMARK = "Appendix"
+UNREDLINED_BOOKMARK = "Unredlined"
+# The words in a "not applied" flag that link, the first time they appear, to the list of instructions not redlined.
+UNREDLINED_LINK_TEXT = "list of instructions not redlined"
 
 
-def _internal_link(bookmark: str, text: str) -> str:
+def _internal_link(bookmark: str, text: str, props: str = "") -> str:
     """A link to a bookmark in this document."""
-    return f'<w:hyperlink w:anchor="{bookmark}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr>' \
+    return f'<w:hyperlink w:anchor="{bookmark}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/>{props}</w:rPr>' \
            f'<w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:hyperlink>'
 
 
@@ -52,6 +55,11 @@ def _status_props(status: str) -> str:
     if status == MOVED_FROM:
         return f'<w:dstrike/><w:color w:val="{PURPLE}"/>'
     return ""
+
+
+# Paragraph style for fedline's own introductory text, in a sans-serif font so it stands apart
+# from the statutory and bill text, which stays in the default serif font.
+INTRO = "Intro"
 
 
 def _para(content: str, style: str = "", indent: int = 0, keep: bool = False) -> str:
@@ -87,6 +95,17 @@ class Writer:
         self.footnotes: list[str] = []
         self.first_note: dict[tuple[str, ...], int] = {}
         self.links: list[str] = []
+        self.linked_unredlined = False
+
+    def _message(self, text: str, props: str = "") -> str:
+        """Runs for a flag's text, linking its first mention of the list of instructions not redlined."""
+        at = text.find(UNREDLINED_LINK_TEXT)
+        if self.linked_unredlined or at < 0 or not self.outcome.unredlined:
+            return _run(text, props)
+        self.linked_unredlined = True
+        end = at + len(UNREDLINED_LINK_TEXT)
+        return (_run(text[:at], props) + _internal_link(UNREDLINED_BOOKMARK, UNREDLINED_LINK_TEXT, props)
+                + _run(text[end:], props))
 
     def _link(self, url: str, text: str) -> str:
         if url not in self.links:
@@ -233,8 +252,8 @@ class Writer:
         return notes
 
     def _flag_para(self, flag: Flag) -> str:
-        return _para(_run(f"[Flag {flag.number}, {flag.cite}: {flag.message}]",
-                          '<w:highlight w:val="yellow"/><w:sz w:val="18"/>'))
+        return _para(self._message(f"[Flag {flag.number}, {flag.cite}: {flag.message}]",
+                                   '<w:highlight w:val="yellow"/><w:sz w:val="18"/>'))
 
     # Document parts
 
@@ -243,28 +262,28 @@ class Writer:
         blocking = [f for f in o.flags if f.blocking]
         notes = [f for f in o.flags if not f.blocking]
         out = [_para(_run(f"Redline of {b.legis_num}: {b.title}"), "Title")]
-        out.append(_para(self._link(self.source_url, self.source_url)))
+        out.append(_para(self._link(self.source_url, self.source_url), INTRO))
         out.append(_para(_run(f"Bill version: {self.version}. Baseline: US Code, current through "
-                              f"{self._release()}.")))
+                              f"{self._release()}."), INTRO))
         out.append(_para(_run(f"{o.applied} of {o.total} instructions applied. {len(blocking)} not applied or "
-                              f"unverified, {len(notes)} to review.", "<w:b/>")))
+                              f"unverified, {len(notes)} to review.", "<w:b/>"), INTRO))
         out.append(_para(_run("Key: ") + _run("added text", _status_props(INS)) + _run("; ") +
                          _run("deleted text", _status_props(DEL)) + _run("; ") +
                          _run("moved text", _status_props(MOVED)) + _run(" where the bill moves it, and ") +
-                         _run("where it was", _status_props(MOVED_FROM)) + _run(". Unchanged text is black.")))
-        out.append(_para(_run(SCOPE_NOTE)))
+                         _run("where it was", _status_props(MOVED_FROM)) + _run(". Unchanged text is black."), INTRO))
+        out.append(_para(_run(SCOPE_NOTE), INTRO))
         if b.provisions:
             cites = ", ".join(p.cite.removeprefix("§ ") for p in b.provisions)
-            out.append(_para(_run(f"This bill also has provisions that don't amend statutory text (§§ {cites}). "
-                                  "They are in the ") + _internal_link(APPENDIX_BOOKMARK, "appendix") + _run(".")))
+            out.append(_para(_run(f"This bill also has provisions that do not amend statutory text (§§ {cites}). "
+                                  "They are in the ") + _internal_link(APPENDIX_BOOKMARK, "appendix") + _run("."), INTRO))
         if any(d.basis == "note" for d in o.documents):
             out.append(_para(_run("Redlines marked as based on a Code note use the text printed in the Code's "
-                                  "notes, which may be incomplete or out of date.")))
+                                  "notes, which may be incomplete or out of date."), INTRO))
         for doc in o.documents:
             for where, node in _superseded(doc.root):
-                out.append(_para(_run(f"{doc.title}{where} isn't shown. The Code keeps it only to note a repeal, "
+                out.append(_para(_run(f"{doc.title}{where} is not shown. The Code keeps it only to note a repeal, "
                                       f"and {node.superseded_by} of the bill gives its designation to another "
-                                      f"{node.kind}.")))
+                                      f"{node.kind}."), INTRO))
         out.append(_para(_run("Verification"), "Heading2"))
         out.extend(_para(_run(p), "ListBullet") for p in passed)
         if blocking:
@@ -276,15 +295,15 @@ class Writer:
         return "".join(out)
 
     def _exception(self, flag: Flag) -> str:
-        return _para(_run(f"Flag {flag.number} ({flag.cite}): {flag.message}"), "ListBullet")
+        return _para(self._message(f"Flag {flag.number} ({flag.cite}): {flag.message}"), "ListBullet")
 
     def _release(self) -> str:
         points = sorted(set(self.outcome.release_points.values()))
         return ", ".join(f"P.L. {p}" for p in points) if points else "an unknown release point"
 
     def _document(self, doc: Document, flags: dict[int, list[Flag]]) -> str:
-        out = [_para(_run(f"{self.bill.legis_num}: {self.bill.title}"), keep=True)]
-        out.append(_para(self._link(self.source_url, self.source_url), keep=True))
+        out = [_para(_run(f"{self.bill.legis_num}: {self.bill.title}"), INTRO, keep=True)]
+        out.append(_para(self._link(self.source_url, self.source_url), INTRO, keep=True))
         out.append(_para(_run(doc.title), "Heading1", keep=True))
         if doc.basis == "note":
             out.append(_para(_run("Based on a Code note, which may be incomplete or out of date. " + doc.intro),
@@ -305,16 +324,18 @@ class Writer:
         return "".join(out)
 
     def _unredlined(self) -> str:
-        out = [_para(_run("Instructions not redlined"), "Heading1")]
-        out.append(_para(_run("The tool couldn't apply these instructions to statutory text. Each is reproduced "
-                              "from the bill.")))
+        heading = _run("Instructions not redlined")
+        out = [_para(f'<w:bookmarkStart w:id="1" w:name="{UNREDLINED_BOOKMARK}"/>{heading}<w:bookmarkEnd w:id="1"/>',
+                     "Heading1")]
+        out.append(_para(_run("The tool could not apply these instructions to statutory text. Each is reproduced "
+                              "from the bill."), INTRO))
         for item in self.outcome.unredlined:
             out.append(_para(_run(f"{item.cite}: ", "<w:b/>") + _run(item.raw)))
             out.append(_para(_run(f"Reason: {item.reason}."), "Note"))
         return "".join(out)
 
     def _appendix(self) -> str:
-        heading = _run("Appendix: provisions that don't amend statutory text")
+        heading = _run("Appendix: provisions that do not amend statutory text")
         out = [_para(f'<w:bookmarkStart w:id="0" w:name="{APPENDIX_BOOKMARK}"/>{heading}<w:bookmarkEnd w:id="0"/>',
                      "Heading1")]
         for provision in self.bill.provisions:
@@ -371,25 +392,36 @@ def _display_order(node: Node) -> list[tuple[Node, bool]]:
     return out
 
 
-_PAGE_SETUP = '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>' \
-              '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" ' \
-              'w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>'
-_SECTION_BREAK = f'<w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/>{_PAGE_SETUP[len("<w:sectPr>"):]}</w:pPr></w:p>'
+_FOOTER_REF = '<w:footerReference w:type="default" r:id="rIdFooter"/>'
+_PAGE_LAYOUT = '<w:pgSz w:w="12240" w:h="15840"/>' \
+               '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" ' \
+               'w:header="720" w:footer="720" w:gutter="0"/>'
+# Word requires the footer reference first, then the section type, then the page layout.
+_PAGE_SETUP = f'<w:sectPr>{_FOOTER_REF}{_PAGE_LAYOUT}</w:sectPr>'
+_SECTION_BREAK = f'<w:p><w:pPr><w:sectPr>{_FOOTER_REF}<w:type w:val="nextPage"/>{_PAGE_LAYOUT}</w:sectPr></w:pPr></w:p>'
 
 _STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles {W_NS}>
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/></w:rPr></w:rPrDefault>
 <w:pPrDefault><w:pPr><w:spacing w:after="120"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>
-<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Intro"><w:name w:val="Intro"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Intro"/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Intro"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Intro"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Intro"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Intro"/><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>
 </w:styles>"""
+
+# Every page's footer: "Page N of M", centered, in fedline's own font.
+_FOOTER = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr {W_NS}>'
+           f'<w:p><w:pPr><w:pStyle w:val="{INTRO}"/><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr>'
+           '<w:r><w:t xml:space="preserve">Page </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>'
+           '<w:r><w:t xml:space="preserve"> of </w:t></w:r><w:fldSimple w:instr=" NUMPAGES "><w:r><w:t>1</w:t></w:r></w:fldSimple>'
+           '</w:p></w:ftr>')
 
 _SETTINGS = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings {W_NS}><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr></w:settings>"""
@@ -401,6 +433,7 @@ _CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
 <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 <Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>
 </Types>"""
 
@@ -423,6 +456,7 @@ def write_docx(path: str, bill: Bill, outcome: Outcome, source_url: str, version
         f'<Relationship Id="rIdStyles" Type="{_REL}/styles" Target="styles.xml"/>',
         f'<Relationship Id="rIdSettings" Type="{_REL}/settings" Target="settings.xml"/>',
         f'<Relationship Id="rIdFootnotes" Type="{_REL}/footnotes" Target="footnotes.xml"/>',
+        f'<Relationship Id="rIdFooter" Type="{_REL}/footer" Target="footer1.xml"/>',
     ]
     for i, url in enumerate(writer.links):
         rels.append(f'<Relationship Id="rIdLink{i}" Type="{_REL}/hyperlink" Target="{escape(url)}" TargetMode="External"/>')
@@ -436,4 +470,5 @@ def write_docx(path: str, bill: Bill, outcome: Outcome, source_url: str, version
         package.writestr("word/styles.xml", _STYLES)
         package.writestr("word/settings.xml", _SETTINGS)
         package.writestr("word/footnotes.xml", footnotes)
+        package.writestr("word/footer1.xml", _FOOTER)
         package.writestr("word/_rels/document.xml.rels", doc_rels)

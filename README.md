@@ -23,7 +23,7 @@ Find the bill on [Congress.gov](https://www.congress.gov) and open its **Text** 
 - `https://www.congress.gov/bill/119th-congress/senate-bill/5653/text/is`: S. 5653 as introduced
 - `https://www.congress.gov/bill/119th-congress/house-bill/10453/text`: H.R. 10453, latest version
 
-Without a version, fedline uses the latest text version Congress.gov has. Bills and joint, concurrent and simple resolutions from either chamber are accepted. Links to the bill's XML file (`BILLS-119s5653is.xml`) aren't; use the matching page link instead.
+Without a version, fedline uses the enrolled bill if there is one, and otherwise the latest text version Congress.gov has. Bills and joint, concurrent and simple resolutions from either chamber are accepted. Links to the bill's XML file (`BILLS-119s5653is.xml`) aren't; use the matching page link instead.
 
 ### 2. Run it
 
@@ -57,6 +57,8 @@ The document has four parts:
 - **Instructions not redlined.** Each instruction fedline couldn't apply, quoted from the bill, with the reason.
 - **Appendix.** The bill's provisions that don't amend statutory text, such as its short title, definitions and authorizations of appropriations.
 
+fedline's own text, such as the cover page, headings and notes, is in a sans-serif font (Arial). Statutory text and text quoted from the bill are in Times New Roman.
+
 The redline shows only text the bill directly changes. It doesn't find other laws whose cross-references are affected.
 
 ### 5. Check the results
@@ -70,9 +72,10 @@ When an instruction is ambiguous, such as a phrase that appears twice, fedline f
 
 If the run stops with an error:
 
-- `CONGRESS_API_KEY isn't set`: set the key as described under Setup, then open a new terminal.
-- `That doesn't look like a bill URL`: use the bill's page link, as in step 1.
+- `CONGRESS_API_KEY is not set`: set the key as described under Setup, then open a new terminal.
+- `That does not look like a bill URL`: use the bill's page link, as in step 1.
 - `Congress.gov has no bill …`: check the Congress, bill type and number in the link.
+- `Version '…' has no bill text for fedline to read`: the version is an amendment document, such as an engrossed Senate amendment (`eas`), not the bill's text. Choose another version.
 - `PermissionError` when writing the document: it's open in Word. Close it and run again.
 
 ## Tests

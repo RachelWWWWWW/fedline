@@ -6,7 +6,7 @@ import argparse
 import os
 import sys
 
-from .bill import Bill, parse_bill
+from .bill import Bill, has_bill_body, parse_bill
 from .docx_writer import write_docx
 from .engine import Outcome, apply_bill
 from .sources import SourceError, fetch_bill_xml, fetch_code_title, parse_bill_url
@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
         ref = parse_bill_url(args.url)
         print("Fetching bill text...")
         bill_xml, version = fetch_bill_xml(ref)
+        if not has_bill_body(bill_xml):
+            raise SourceError(
+                f"Version '{version}' has no bill text for fedline to read; it may be an amendment "
+                f"to the bill rather than the bill itself. Choose another version by adding "
+                f"/text/<version> to the link, such as /text/enr for the enrolled bill.")
         wanted = parse_bill(bill_xml).titles()
         titles = {}
         for number in wanted:

@@ -9,12 +9,12 @@ from types import SimpleNamespace
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from fedline.bill import _designators, parse_bill
+from fedline.bill import _designators, has_bill_body, parse_bill
 from fedline.cli import redline
 from fedline.docx_writer import write_docx
 from fedline.bill import Instruction, Target
 from fedline.engine import Engine, _NotApplied, _code_wording, _next_free, _sentences, _word_matches, apply_bill
-from fedline.sources import SourceError, parse_bill_url
+from fedline.sources import SourceError, choose_version, parse_bill_url
 from fedline.verify import verify
 from fedline.statute import CodeTitle, DEL, INS, MOVED, Node, Text, _strip_ws, credit_origin
 
@@ -1707,6 +1707,27 @@ class UrlTests(unittest.TestCase):
     def test_rejects_other_urls(self):
         with self.assertRaises(SourceError):
             parse_bill_url("https://example.com/bill/119th-congress/house-bill/1")
+
+
+class VersionTests(unittest.TestCase):
+    # As Congress.gov listed H.R. 2347 (119th) after enactment: the enrolled bill has no date.
+    VERSIONS = [("", "enr", "u/enr"), ("2026-11-19T05:00:00Z", "eas", "u/eas"),
+                ("2026-04-27T04:00:00Z", "eh", "u/eh"), ("2025-03-25T04:00:00Z", "ih", "u/ih")]
+
+    def test_prefers_the_enrolled_bill(self):
+        self.assertEqual(choose_version(self.VERSIONS, None)[1], "enr")
+
+    def test_otherwise_takes_the_latest_date(self):
+        self.assertEqual(choose_version(self.VERSIONS[1:], None)[1], "eas")
+
+    def test_takes_the_version_asked_for(self):
+        self.assertEqual(choose_version(self.VERSIONS, "eh")[1], "eh")
+        with self.assertRaises(SourceError):
+            choose_version(self.VERSIONS, "rs")
+
+    def test_an_amendment_document_has_no_bill_body(self):
+        self.assertFalse(has_bill_body(b"<amendment-doc><engrossed-amendment-body/></amendment-doc>"))
+        self.assertTrue(has_bill_body(b"<bill><legis-body/></bill>"))
 
 
 class Hr10453Tests(unittest.TestCase):

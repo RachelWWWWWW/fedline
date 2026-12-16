@@ -97,14 +97,7 @@ def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
                     versions.append((version.get("date") or "", code.group(1), fmt["url"]))
     if not versions:
         raise SourceError("Congress.gov doesn't have XML text for this bill yet.")
-    if ref.version:
-        matching = [v for v in versions if v[1] == ref.version]
-        if not matching:
-            codes = ", ".join(sorted(v[1] for v in versions))
-            raise SourceError(f"This bill has no version '{ref.version}' in XML. Available: {codes}")
-        chosen = matching[0]
-    else:
-        chosen = max(versions, key=lambda v: v[0])
+    chosen = choose_version(versions, ref.version)
     try:
         return _get(chosen[2]), chosen[1]
     except urllib.error.URLError:
@@ -113,6 +106,22 @@ def fetch_bill_xml(ref: BillRef) -> tuple[bytes, str]:
             return _get(f"https://www.govinfo.gov/content/pkg/{name}/xml/{name}.xml"), chosen[1]
         except urllib.error.URLError as err:
             raise SourceError(f"Couldn't download the bill text: {err}") from err
+
+
+def choose_version(versions: list[tuple[str, str, str]], wanted: str | None) -> tuple[str, str, str]:
+    """Pick (date, code, url) for the version asked for, or else the latest.
+
+    The enrolled bill is the final text, so it's the latest whenever it exists, even though
+    Congress.gov lists it without a date.
+    """
+    if wanted:
+        matching = [v for v in versions if v[1] == wanted]
+        if not matching:
+            codes = ", ".join(sorted(v[1] for v in versions))
+            raise SourceError(f"This bill has no version '{wanted}' in XML. Available: {codes}")
+        return matching[0]
+    enrolled = [v for v in versions if v[1] == "enr"]
+    return enrolled[0] if enrolled else max(versions, key=lambda v: v[0])
 
 
 def fetch_code_title(number: int) -> bytes:

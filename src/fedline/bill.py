@@ -774,6 +774,11 @@ class _Parser:
             heading=heading or more_heading or tagged, action=action, args=args, within=within + more_within))
 
 
+def has_bill_body(xml: bytes) -> bool:
+    """Whether the XML has a bill's text. An amendment document, such as an engrossed Senate amendment, doesn't."""
+    return ET.fromstring(xml).find("legis-body") is not None
+
+
 def parse_bill(xml: bytes) -> Bill:
     root = ET.fromstring(xml)
     dc_title = ""

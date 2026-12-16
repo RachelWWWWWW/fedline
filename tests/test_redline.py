@@ -213,7 +213,7 @@ class RedesignateTests(unittest.TestCase):
         self.assertFalse([f for f in outcome.flags if f.blocking])
         self.assertIn("All inserted text appears verbatim in the bill, except headings the bill describes rather "
                       "than quotes, which match the terms their provisions define.", passed)
-        self.assertEqual(sum("isn't quoted in the bill" in f.message for f in outcome.flags), 2)
+        self.assertEqual(sum("is not quoted in the bill" in f.message for f in outcome.flags), 2)
 
     def test_a_described_heading_that_no_longer_matches_fails_verification(self):
         bill, outcome, root = self.run_bill(
@@ -222,7 +222,7 @@ class RedesignateTests(unittest.TestCase):
         self.assertEqual(outcome.applied, 1)
         root.children[2].body = Text("Something else.")
         passed = verify(bill, outcome)
-        self.assertTrue(any("isn't a term its provision defines" in f.message for f in outcome.flags))
+        self.assertTrue(any("is not a term its provision defines" in f.message for f in outcome.flags))
         self.assertFalse(any(p.startswith("All inserted text") for p in passed))
 
     def test_redesignated_subdivisions_take_the_new_kind(self):
@@ -274,7 +274,7 @@ class RedesignateTests(unittest.TestCase):
             document = zipfile.ZipFile(path).read("word/document.xml").decode()
         paragraphs = [re.sub(r"<[^>]+>", "", p) for p in re.findall(r"<w:p>.*?</w:p>", document)]
         self.assertFalse(any("Repealed" in p for p in paragraphs))
-        self.assertIn("47 U.S.C. § 613(a) isn't shown. The Code keeps it only to note a repeal, and § 101(1) of "
+        self.assertIn("47 U.S.C. § 613(a) is not shown. The Code keeps it only to note a repeal, and § 101(1) of "
                       "the bill gives its designation to another subsection.", paragraphs)
         # The new (a) comes first, then (b), then the old (h) where it was, shown as moved away.
         labels = [p[:3] for p in paragraphs if p[:1] == "(" and p[1:2] in "abh"]
@@ -369,7 +369,7 @@ class RedesignateTests(unittest.TestCase):
     def test_other_words_after_the_designations_arent_swallowed(self):
         bill, _, _ = self.run_bill("<text>by redesignating subsections (a) through (c) as paragraphs (1) through (3), "
                                    "respectively, and striking the definitions.</text>")
-        self.assertEqual([p.reason for p in bill.problems], ["instruction wording isn't a recognized pattern"])
+        self.assertEqual([p.reason for p in bill.problems], ["instruction wording is not a recognized pattern"])
 
 
 class MoreShapesTests(unittest.TestCase):
@@ -441,7 +441,7 @@ class MoreShapesTests(unittest.TestCase):
         outcome, _ = self.run_bill("<text>in subsection (e), in the third proviso, by inserting <quote>X</quote> "
                                    "after <quote>of such reservation</quote>.</text>")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("doesn't have a third proviso (it has 2)", outcome.flags[0].message)
+        self.assertIn("does not have a third proviso (it has 2)", outcome.flags[0].message)
 
     def test_a_struck_designation_gives_way_to_the_new_one(self):
         outcome, root = self.run_bill(
@@ -472,7 +472,7 @@ class MoreShapesTests(unittest.TestCase):
             outcome, _ = self.run_bill(f"<text>in subsection (n), by redesignating paragraphs {values}, "
                                        "respectively.</text>")
             self.assertEqual(outcome.applied, 0, values)
-            self.assertIn("wasn't found", outcome.flags[0].message)
+            self.assertIn("was not found", outcome.flags[0].message)
 
     def test_text_inserted_after_a_designation(self):
         outcome, root = self.run_bill("<text>in subsection (f), in each of paragraphs (1) and (2), by inserting "
@@ -485,7 +485,7 @@ class MoreShapesTests(unittest.TestCase):
         outcome, _ = self.run_bill("<text>in subsection (f)(1), by inserting <quote>The term</quote> after the "
                                    "subsection designation.</text>")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("isn't a subsection with text after its designation", outcome.flags[0].message)
+        self.assertIn("is not a subsection with text after its designation", outcome.flags[0].message)
 
 
 class SpanAcrossTests(unittest.TestCase):
@@ -550,14 +550,14 @@ class SpanAcrossTests(unittest.TestCase):
             "in subsection (d), by striking <quote>in disagreement</quote> in the matter preceding subparagraph (B) "
             "and all that follows through <quote>(B) the</quote> in subparagraph (B).")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("subparagraph (B) isn't the first subdivision", outcome.flags[0].message)
+        self.assertIn("subparagraph (B) is not the first subdivision", outcome.flags[0].message)
 
     def test_an_end_that_isnt_there_isnt_guessed(self):
         _, outcome, _ = self.run_bill(
             "in subsection (d), by striking <quote>in disagreement</quote> in the matter preceding subparagraph (A) "
             "and all that follows through <quote>nowhere</quote> in subparagraph (B).")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("“nowhere” wasn't found exactly once", outcome.flags[0].message)
+        self.assertIn("“nowhere” was not found exactly once", outcome.flags[0].message)
 
 
 class StatutesAtLargeTests(unittest.TestCase):
@@ -610,7 +610,7 @@ class StatutesAtLargeTests(unittest.TestCase):
     def test_without_a_code_citation_the_act_isnt_found(self):
         _, outcome = self.run_bill("<text>in section 2, by striking <quote>without consent</quote>.</text>")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("couldn't be mapped to Code sections", outcome.flags[0].message)
+        self.assertIn("could not be mapped to Code sections", outcome.flags[0].message)
 
     def test_the_enacting_that_is_optional_only_at_the_start(self):
         pattern = _code_wording("That the Secretary", {})
@@ -677,7 +677,7 @@ class CodeWordingTests(unittest.TestCase):
         outcome, body = self.run_bill("by striking <quote>agency's</quote> and inserting <quote>agency</quote>.")
         self.assertEqual((outcome.applied, outcome.failed), (0, 1))
         self.assertIsNone(body)
-        self.assertIn("wasn't found", outcome.flags[0].message)
+        self.assertIn("was not found", outcome.flags[0].message)
 
     def test_a_review_note_is_dropped_when_the_instruction_then_fails(self):
         outcome, _ = self.run_bill("by striking <quote>section 3(13) of this Act</quote> and all that follows "
@@ -947,12 +947,12 @@ class EachOfTests(unittest.TestCase):
     def test_moving_the_margins_of_the_wrong_kind_isnt_applied(self):
         outcome, _ = self.run_bill("in paragraph (2), by moving the left margin of that subsection 2 ems to the left.")
         self.assertEqual((outcome.applied, outcome.failed), (0, 1))
-        self.assertIn("isn't one", outcome.flags[0].message)
+        self.assertIn("is not one", outcome.flags[0].message)
 
     def test_indenting_a_missing_subdivision_isnt_applied(self):
         outcome, _ = self.run_bill("by indenting paragraphs (1) through (4) appropriately.")
         self.assertEqual((outcome.applied, outcome.failed), (0, 1))
-        self.assertIn("paragraph (4) wasn't found", outcome.flags[0].message)
+        self.assertIn("paragraph (4) was not found", outcome.flags[0].message)
 
     def test_near_misses_are_checked_only_where_the_replacement_reached(self):
         outcome, texts = self.run_bill("in each of paragraphs (1) and (2), by striking <quote>Secretary</quote> "
@@ -995,7 +995,7 @@ class NoteLookupTests(unittest.TestCase):
         target, outcome = self.run_bill("42 U.S.C. 3211 note")
         self.assertIsNone(target.public_law)
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("wasn't found in the Code notes", outcome.flags[0].message)
+        self.assertIn("was not found in the Code notes", outcome.flags[0].message)
 
     def test_an_act_cited_by_public_law_takes_its_section_and_code_cite_from_each_instruction(self):
         # "The … Act (Public Law 118–159) is amended— (A) in section 1412(b)(2) (50 U.S.C. 98b note), by …"
@@ -1055,7 +1055,7 @@ class NoteLookupTests(unittest.TestCase):
     def test_a_note_of_another_part_of_the_section_isnt_used(self):
         outcome = self.run_part("3511(d)(3)(A)")
         self.assertEqual(outcome.applied, 0)
-        self.assertIn("wasn't found in the Code notes", outcome.flags[0].message)
+        self.assertIn("was not found in the Code notes", outcome.flags[0].message)
 
 
 class CreditTests(unittest.TestCase):
@@ -1620,7 +1620,7 @@ class FollowingTests(unittest.TestCase):
             "<section><enum>2.</enum><text>Section 216 of the Federal Power Act (16 U.S.C. 824p) is amended by "
             "adding at the end the following:</text><quoted-block><text>Also—</text><subsection><enum>(f)</enum>"
             "<text>more.</text></subsection></quoted-block></section>")
-        self.assertEqual([p.reason for p in bill.problems], ["instruction wording isn't a recognized pattern"])
+        self.assertEqual([p.reason for p in bill.problems], ["instruction wording is not a recognized pattern"])
 
 
 class OpeningTests(unittest.TestCase):
@@ -1840,7 +1840,7 @@ class DocxTests(unittest.TestCase):
         marks = {b.get(f"{W}name"): b for b in self.document.iter(f"{W}bookmarkStart")}
         self.assertIn(links[0].get(f"{W}anchor"), marks)
         heading = next(p for p in self.document.iter(f"{W}p") if marks[links[0].get(f"{W}anchor")] in list(p))
-        self.assertTrue("".join(heading.itertext()).startswith("Appendix: provisions that don't amend"))
+        self.assertTrue("".join(heading.itertext()).startswith("Appendix: provisions that do not amend"))
 
     def test_no_appendix_no_link(self):
         bill = parse_sections("<section><enum>2.</enum><text>Section 201 of the Federal Power Act (16 U.S.C. 824) "

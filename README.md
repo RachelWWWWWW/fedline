@@ -72,8 +72,8 @@ When an instruction is ambiguous, such as a phrase that appears twice, fedline f
 
 If the run stops with an error:
 
-- `CONGRESS_API_KEY isn't set`: set the key as described under Setup, then open a new terminal.
-- `That doesn't look like a bill URL`: use the bill's page link, as in step 1.
+- `CONGRESS_API_KEY is not set`: set the key as described under Setup, then open a new terminal.
+- `That does not look like a bill URL`: use the bill's page link, as in step 1.
 - `Congress.gov has no bill …`: check the Congress, bill type and number in the link.
 - `Version '…' has no bill text for fedline to read`: the version is an amendment document, such as an engrossed Senate amendment (`eas`), not the bill's text. Choose another version.
 - `PermissionError` when writing the document: it's open in Word. Close it and run again.

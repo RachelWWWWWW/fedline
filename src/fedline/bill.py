@@ -707,7 +707,7 @@ class _Parser:
                 self.amending(el, match, text, quotes, cite)
                 return
             if re.search(r"\bis (?:further )?amended\b", text):
-                self.bill.problems.append(ParseProblem(_cite(cite), text, "couldn't identify the law being amended"))
+                self.bill.problems.append(ParseProblem(_cite(cite), text, "could not identify the law being amended"))
                 return
         if _has_amendment(el):
             for child in el:
@@ -719,7 +719,7 @@ class _Parser:
     def amending(self, el, match, text, quotes, cite) -> None:
         target = _parse_target(match)
         if target is None:
-            self.bill.problems.append(ParseProblem(_cite(cite), text, "couldn't resolve the citation for the law being amended"))
+            self.bill.problems.append(ParseProblem(_cite(cite), text, "could not resolve the citation for the law being amended"))
             return
         # "is amended—", "is amended, in subsection (a)—" or "is amended, in subsection (a), by …"
         rest = _cite_from(target, match.group("rest").strip().removeprefix(",").strip())
@@ -762,7 +762,7 @@ class _Parser:
         for i, quote in enumerate(quotes):
             full = full.replace(f"⟦{i}⟧", f"“{quote}”")
         if parsed is None:
-            self.bill.problems.append(ParseProblem(cite_text, full, "instruction wording isn't a recognized pattern"))
+            self.bill.problems.append(ParseProblem(cite_text, full, "instruction wording is not a recognized pattern"))
             return
         action, args = parsed
         if slip:

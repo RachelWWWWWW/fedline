@@ -43,7 +43,7 @@ def verify(bill: Bill, outcome: Outcome) -> list[str]:
         if _bare(doc.root.before_text()) != _bare(doc.source_text):
             faithful = False
             outcome.flags.append(Flag(doc.title, "Verification failed: the original text reconstructed from "
-                                                 "this redline doesn't match the source.", True, doc))
+                                                 "this redline does not match the source.", True, doc))
     if faithful:
         passed.append("Original text in the redline matches the source XML in every section.")
 
@@ -55,13 +55,13 @@ def verify(bill: Bill, outcome: Outcome) -> list[str]:
     for node, heading in described.values():
         if not _defines(node, heading):
             sourced = False
-            outcome.flags.append(Flag("Verification", f"Verification failed: the heading “{heading}” isn't a term "
+            outcome.flags.append(Flag("Verification", f"Verification failed: the heading “{heading}” is not a term "
                                                       "its provision defines.", True, None, node))
     for doc in outcome.documents:
         for seg in _inserted(doc.root, described):
             if _bare(seg.text) not in bill_text:
                 sourced = False
-                outcome.flags.append(Flag(doc.title, f"Verification failed: inserted text “{seg.text}” isn't in "
+                outcome.flags.append(Flag(doc.title, f"Verification failed: inserted text “{seg.text}” is not in "
                                                      "the bill.", True, doc))
     if sourced:
         passed.append("All inserted text appears verbatim in the bill." if not described else

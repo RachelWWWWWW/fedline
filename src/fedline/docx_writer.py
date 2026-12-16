@@ -21,8 +21,8 @@ GREEN, RED, PURPLE = "00803C", "C00000", "7030A0"
 MOVED_FROM = "moved_from"
 _INDENT = {"section": 0, "subsection": 0, "paragraph": 1, "subparagraph": 2,
            "clause": 3, "subclause": 4, "item": 5, "subitem": 6, "subsubitem": 7}
-SCOPE_NOTE = ("This redline shows only the text that the bill directly changes. It doesn't detect other laws "
-              "whose cross-references are affected, so a clean redline isn't the bill's full effect.")
+SCOPE_NOTE = ("This redline shows only the text that the bill directly changes. It does not detect other laws "
+              "whose cross-references are affected, so a clean redline is not the bill's full effect.")
 
 
 def _run(text: str, props: str = "") -> str:
@@ -260,14 +260,14 @@ class Writer:
         out.append(_para(_run(SCOPE_NOTE), INTRO))
         if b.provisions:
             cites = ", ".join(p.cite.removeprefix("§ ") for p in b.provisions)
-            out.append(_para(_run(f"This bill also has provisions that don't amend statutory text (§§ {cites}). "
+            out.append(_para(_run(f"This bill also has provisions that do not amend statutory text (§§ {cites}). "
                                   "They are in the ") + _internal_link(APPENDIX_BOOKMARK, "appendix") + _run("."), INTRO))
         if any(d.basis == "note" for d in o.documents):
             out.append(_para(_run("Redlines marked as based on a Code note use the text printed in the Code's "
                                   "notes, which may be incomplete or out of date."), INTRO))
         for doc in o.documents:
             for where, node in _superseded(doc.root):
-                out.append(_para(_run(f"{doc.title}{where} isn't shown. The Code keeps it only to note a repeal, "
+                out.append(_para(_run(f"{doc.title}{where} is not shown. The Code keeps it only to note a repeal, "
                                       f"and {node.superseded_by} of the bill gives its designation to another "
                                       f"{node.kind}."), INTRO))
         out.append(_para(_run("Verification"), "Heading2"))
@@ -311,7 +311,7 @@ class Writer:
 
     def _unredlined(self) -> str:
         out = [_para(_run("Instructions not redlined"), "Heading1")]
-        out.append(_para(_run("The tool couldn't apply these instructions to statutory text. Each is reproduced "
+        out.append(_para(_run("The tool could not apply these instructions to statutory text. Each is reproduced "
                               "from the bill."), INTRO))
         for item in self.outcome.unredlined:
             out.append(_para(_run(f"{item.cite}: ", "<w:b/>") + _run(item.raw)))
@@ -319,7 +319,7 @@ class Writer:
         return "".join(out)
 
     def _appendix(self) -> str:
-        heading = _run("Appendix: provisions that don't amend statutory text")
+        heading = _run("Appendix: provisions that do not amend statutory text")
         out = [_para(f'<w:bookmarkStart w:id="0" w:name="{APPENDIX_BOOKMARK}"/>{heading}<w:bookmarkEnd w:id="0"/>',
                      "Heading1")]
         for provision in self.bill.provisions:

@@ -57,6 +57,8 @@ The document has four parts:
 - **Instructions not redlined.** Each instruction fedline couldn't apply, quoted from the bill, with the reason.
 - **Appendix.** The bill's provisions that don't amend statutory text, such as its short title, definitions and authorizations of appropriations.
 
+fedline's own text, such as the cover page, headings and notes, is in a sans-serif font (Arial). Statutory text and text quoted from the bill are in Times New Roman.
+
 The redline shows only text the bill directly changes. It doesn't find other laws whose cross-references are affected.
 
 ### 5. Check the results

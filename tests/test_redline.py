@@ -1859,6 +1859,27 @@ class DocxTests(unittest.TestCase):
         texts = ["".join(f.itertext()) for f in self.footnotes]
         self.assertTrue(any("See supra note" in t for t in texts))
 
+    def test_introductory_text_is_sans_serif_and_statutory_text_is_not(self):
+        with zipfile.ZipFile(self.path) as package:
+            styles = ET.fromstring(package.read("word/styles.xml"))
+        fonts = {s.get(f"{W}styleId"): s for s in styles.iter(f"{W}style")}
+        self.assertEqual(fonts["Intro"].find(f"{W}rPr/{W}rFonts").get(f"{W}ascii"), "Arial")
+        for heading in ("Title", "Heading1", "Heading2", "ListBullet", "Note"):
+            self.assertEqual(fonts[heading].find(f"{W}basedOn").get(f"{W}val"), "Intro")
+
+        def style(p):
+            found = p.find(f"{W}pPr/{W}pStyle")
+            return found.get(f"{W}val") if found is not None else "Normal"
+
+        paragraphs = list(self.document.iter(f"{W}p"))
+        text = lambda p: "".join(p.itertext())
+        self.assertEqual(style(next(p for p in paragraphs if text(p).startswith("Key: "))), "Intro")
+        self.assertEqual(style(next(p for p in paragraphs if text(p).startswith("Bill version:"))), "Intro")
+        redlined = [p for p in paragraphs if p.find(f".//{W}color[@{W}val='00803C']") is not None
+                    and not text(p).startswith("Key: ")]
+        self.assertTrue(redlined)
+        self.assertTrue(all(style(p) == "Normal" for p in redlined))
+
     def test_redline_formatting(self):
         added = deleted = 0
         for run in self.document.iter(f"{W}r"):

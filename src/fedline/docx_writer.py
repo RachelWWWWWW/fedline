@@ -54,6 +54,11 @@ def _status_props(status: str) -> str:
     return ""
 
 
+# Paragraph style for fedline's own introductory text, in a sans-serif font so it stands apart
+# from the statutory and bill text, which stays in the default serif font.
+INTRO = "Intro"
+
+
 def _para(content: str, style: str = "", indent: int = 0, keep: bool = False) -> str:
     props = ""
     if style:
@@ -243,28 +248,28 @@ class Writer:
         blocking = [f for f in o.flags if f.blocking]
         notes = [f for f in o.flags if not f.blocking]
         out = [_para(_run(f"Redline of {b.legis_num}: {b.title}"), "Title")]
-        out.append(_para(self._link(self.source_url, self.source_url)))
+        out.append(_para(self._link(self.source_url, self.source_url), INTRO))
         out.append(_para(_run(f"Bill version: {self.version}. Baseline: US Code, current through "
-                              f"{self._release()}.")))
+                              f"{self._release()}."), INTRO))
         out.append(_para(_run(f"{o.applied} of {o.total} instructions applied. {len(blocking)} not applied or "
-                              f"unverified, {len(notes)} to review.", "<w:b/>")))
+                              f"unverified, {len(notes)} to review.", "<w:b/>"), INTRO))
         out.append(_para(_run("Key: ") + _run("added text", _status_props(INS)) + _run("; ") +
                          _run("deleted text", _status_props(DEL)) + _run("; ") +
                          _run("moved text", _status_props(MOVED)) + _run(" where the bill moves it, and ") +
-                         _run("where it was", _status_props(MOVED_FROM)) + _run(". Unchanged text is black.")))
-        out.append(_para(_run(SCOPE_NOTE)))
+                         _run("where it was", _status_props(MOVED_FROM)) + _run(". Unchanged text is black."), INTRO))
+        out.append(_para(_run(SCOPE_NOTE), INTRO))
         if b.provisions:
             cites = ", ".join(p.cite.removeprefix("§ ") for p in b.provisions)
             out.append(_para(_run(f"This bill also has provisions that don't amend statutory text (§§ {cites}). "
-                                  "They are in the ") + _internal_link(APPENDIX_BOOKMARK, "appendix") + _run(".")))
+                                  "They are in the ") + _internal_link(APPENDIX_BOOKMARK, "appendix") + _run("."), INTRO))
         if any(d.basis == "note" for d in o.documents):
             out.append(_para(_run("Redlines marked as based on a Code note use the text printed in the Code's "
-                                  "notes, which may be incomplete or out of date.")))
+                                  "notes, which may be incomplete or out of date."), INTRO))
         for doc in o.documents:
             for where, node in _superseded(doc.root):
                 out.append(_para(_run(f"{doc.title}{where} isn't shown. The Code keeps it only to note a repeal, "
                                       f"and {node.superseded_by} of the bill gives its designation to another "
-                                      f"{node.kind}.")))
+                                      f"{node.kind}."), INTRO))
         out.append(_para(_run("Verification"), "Heading2"))
         out.extend(_para(_run(p), "ListBullet") for p in passed)
         if blocking:
@@ -283,8 +288,8 @@ class Writer:
         return ", ".join(f"P.L. {p}" for p in points) if points else "an unknown release point"
 
     def _document(self, doc: Document, flags: dict[int, list[Flag]]) -> str:
-        out = [_para(_run(f"{self.bill.legis_num}: {self.bill.title}"), keep=True)]
-        out.append(_para(self._link(self.source_url, self.source_url), keep=True))
+        out = [_para(_run(f"{self.bill.legis_num}: {self.bill.title}"), INTRO, keep=True)]
+        out.append(_para(self._link(self.source_url, self.source_url), INTRO, keep=True))
         out.append(_para(_run(doc.title), "Heading1", keep=True))
         if doc.basis == "note":
             out.append(_para(_run("Based on a Code note, which may be incomplete or out of date. " + doc.intro),
@@ -307,7 +312,7 @@ class Writer:
     def _unredlined(self) -> str:
         out = [_para(_run("Instructions not redlined"), "Heading1")]
         out.append(_para(_run("The tool couldn't apply these instructions to statutory text. Each is reproduced "
-                              "from the bill.")))
+                              "from the bill."), INTRO))
         for item in self.outcome.unredlined:
             out.append(_para(_run(f"{item.cite}: ", "<w:b/>") + _run(item.raw)))
             out.append(_para(_run(f"Reason: {item.reason}."), "Note"))
@@ -381,11 +386,12 @@ _STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/></w:rPr></w:rPrDefault>
 <w:pPrDefault><w:pPr><w:spacing w:after="120"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>
-<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Intro"><w:name w:val="Intro"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Intro"/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Intro"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Intro"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Intro"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Intro"/><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>

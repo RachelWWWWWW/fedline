@@ -34,11 +34,14 @@ def _run(text: str, props: str = "") -> str:
 
 
 APPENDIX_BOOKMARK = "Appendix"
+UNREDLINED_BOOKMARK = "Unredlined"
+# The words in a "not applied" flag that link, the first time they appear, to the list of instructions not redlined.
+UNREDLINED_LINK_TEXT = "list of instructions not redlined"
 
 
-def _internal_link(bookmark: str, text: str) -> str:
+def _internal_link(bookmark: str, text: str, props: str = "") -> str:
     """A link to a bookmark in this document."""
-    return f'<w:hyperlink w:anchor="{bookmark}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr>' \
+    return f'<w:hyperlink w:anchor="{bookmark}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/>{props}</w:rPr>' \
            f'<w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:hyperlink>'
 
 
@@ -92,6 +95,17 @@ class Writer:
         self.footnotes: list[str] = []
         self.first_note: dict[tuple[str, ...], int] = {}
         self.links: list[str] = []
+        self.linked_unredlined = False
+
+    def _message(self, text: str, props: str = "") -> str:
+        """Runs for a flag's text, linking its first mention of the list of instructions not redlined."""
+        at = text.find(UNREDLINED_LINK_TEXT)
+        if self.linked_unredlined or at < 0 or not self.outcome.unredlined:
+            return _run(text, props)
+        self.linked_unredlined = True
+        end = at + len(UNREDLINED_LINK_TEXT)
+        return (_run(text[:at], props) + _internal_link(UNREDLINED_BOOKMARK, UNREDLINED_LINK_TEXT, props)
+                + _run(text[end:], props))
 
     def _link(self, url: str, text: str) -> str:
         if url not in self.links:
@@ -238,8 +252,8 @@ class Writer:
         return notes
 
     def _flag_para(self, flag: Flag) -> str:
-        return _para(_run(f"[Flag {flag.number}, {flag.cite}: {flag.message}]",
-                          '<w:highlight w:val="yellow"/><w:sz w:val="18"/>'))
+        return _para(self._message(f"[Flag {flag.number}, {flag.cite}: {flag.message}]",
+                                   '<w:highlight w:val="yellow"/><w:sz w:val="18"/>'))
 
     # Document parts
 
@@ -281,7 +295,7 @@ class Writer:
         return "".join(out)
 
     def _exception(self, flag: Flag) -> str:
-        return _para(_run(f"Flag {flag.number} ({flag.cite}): {flag.message}"), "ListBullet")
+        return _para(self._message(f"Flag {flag.number} ({flag.cite}): {flag.message}"), "ListBullet")
 
     def _release(self) -> str:
         points = sorted(set(self.outcome.release_points.values()))
@@ -310,7 +324,9 @@ class Writer:
         return "".join(out)
 
     def _unredlined(self) -> str:
-        out = [_para(_run("Instructions not redlined"), "Heading1")]
+        heading = _run("Instructions not redlined")
+        out = [_para(f'<w:bookmarkStart w:id="1" w:name="{UNREDLINED_BOOKMARK}"/>{heading}<w:bookmarkEnd w:id="1"/>',
+                     "Heading1")]
         out.append(_para(_run("The tool could not apply these instructions to statutory text. Each is reproduced "
                               "from the bill."), INTRO))
         for item in self.outcome.unredlined:

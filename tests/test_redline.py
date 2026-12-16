@@ -366,6 +366,26 @@ class RedesignateTests(unittest.TestCase):
         self.assertEqual((outcome.applied, outcome.failed), (2, 0))
         self.assertEqual([c.value for c in root.children], ["a", "b", "c"])
 
+    def test_only_the_first_mention_of_the_unredlined_list_links_to_it(self):
+        bill, outcome, _ = self.run_bill(
+            "<text>by redesignating subsections (a) through (c) as paragraphs (1) through (3), "
+            "respectively, and striking the definitions;</text>",
+            "<text>by redesignating subsections (a) through (c) as paragraphs (1) through (3), "
+            "respectively, and striking the terms.</text>")
+        self.assertEqual(sum("See the list of instructions not redlined" in f.message for f in outcome.flags), 2)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "out.docx")
+            write_docx(path, bill, outcome, "https://example.gov", "ih", verify(bill, outcome))
+            document = ET.fromstring(zipfile.ZipFile(path).read("word/document.xml"))
+        links = [h for h in document.iter(f"{W}hyperlink") if h.get(f"{W}anchor") == "Unredlined"]
+        self.assertEqual(["".join(h.itertext()) for h in links], ["list of instructions not redlined"])
+        paragraphs = list(document.iter(f"{W}p"))
+        first = next(p for p in paragraphs if "See the list of instructions not redlined" in "".join(p.itertext()))
+        self.assertIn(links[0], list(first))
+        self.assertEqual(first.find(f"{W}pPr/{W}pStyle").get(f"{W}val"), "ListBullet")
+        heading = next(p for p in paragraphs if p.find(f"{W}bookmarkStart[@{W}name='Unredlined']") is not None)
+        self.assertEqual("".join(heading.itertext()), "Instructions not redlined")
+
     def test_other_words_after_the_designations_arent_swallowed(self):
         bill, _, _ = self.run_bill("<text>by redesignating subsections (a) through (c) as paragraphs (1) through (3), "
                                    "respectively, and striking the definitions.</text>")
